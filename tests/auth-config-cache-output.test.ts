@@ -14,6 +14,7 @@ import {
   getAuthenticatedSessionWithBrowserFallback,
   loadSessionFromEnv,
   matchingMoodleSessionCookies,
+  parseSessionContext,
 } from "../src/auth.js";
 import type { CdpCookie, CdpLoginOptions, CdpLoginResult } from "../src/cdp-login.js";
 import { browserCookieStores, cookieStoresBlocked, unreadableCookieStores } from "../src/cookie-stores.js";
@@ -875,6 +876,35 @@ describe("agent output contract", () => {
     expect(error).toMatchObject({ ok: false, error: { code: "auth" }, exit_code: 3 });
     expect(error.error.hint).toContain("moodle auth login");
     expect(error.error.hint).toContain("moodle auth login --paste");
+  });
+});
+
+describe("decodeHtml via parseSessionContext", () => {
+  // Wraps sesskey in a minimal HTML snippet that parseSessionContext recognises,
+  // then checks the decoded value comes through correctly.
+  function sesskeyFrom(raw: string): string | null {
+    const html = `<script>{"sesskey":"${raw}","userid":1}</script>`;
+    return parseSessionContext(html)?.sesskey ?? null;
+  }
+
+  it("decodes decimal numeric entities (&#60; → <)", () => {
+    expect(sesskeyFrom("&#60;")).toBe("<");
+  });
+
+  it("decodes hex numeric entities (&#x3C; → <)", () => {
+    expect(sesskeyFrom("&#x3C;")).toBe("<");
+  });
+
+  it("passes through plain text unchanged", () => {
+    expect(sesskeyFrom("no entities")).toBe("no entities");
+  });
+
+  it("still decodes named entities", () => {
+    expect(sesskeyFrom("&amp;")).toBe("&");
+    expect(sesskeyFrom("&quot;")).toBe('"');
+    expect(sesskeyFrom("&#39;")).toBe("'");
+    expect(sesskeyFrom("&lt;")).toBe("<");
+    expect(sesskeyFrom("&gt;")).toBe(">");
   });
 });
 
