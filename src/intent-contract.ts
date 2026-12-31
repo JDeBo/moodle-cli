@@ -47,9 +47,11 @@ function getShared(): SharedSchemas {
 // Lazily construct the activity schema on first parse/access to keep module load free of Zod work.
 export const activitySchema: SharedSchemas["activitySchema"] = new Proxy({} as SharedSchemas["activitySchema"], {
   get(_target, prop) {
-    const real = getShared().activitySchema as unknown as Record<PropertyKey, unknown>;
-    const value = real[prop];
-    return typeof value === "function" ? value.bind(real) : value;
+    // Reflect.get handles arbitrary property access without requiring an index signature on
+    // the Zod type, avoiding the need to widen activitySchema to Record<PropertyKey, unknown>.
+    const real = getShared().activitySchema;
+    const value: unknown = Reflect.get(real, prop);
+    return typeof value === "function" ? (value as (this: typeof real) => unknown).bind(real) : value;
   },
   has(_target, prop) {
     return Reflect.has(getShared().activitySchema, prop);
@@ -161,4 +163,4 @@ function lazyContract<K extends ToolName>(name: K): IntentContracts[K] {
 
 export const intentContracts = Object.fromEntries(
   (Object.keys(intentMeta) as ToolName[]).map((name) => [name, lazyContract(name)]),
-) as unknown as IntentContracts & Record<ToolName, Omit<Intent, "tool"> & { readonly input: z.ZodType; readonly output: z.ZodType }>;
+) as IntentContracts & Record<ToolName, Omit<Intent, "tool"> & { readonly input: z.ZodType; readonly output: z.ZodType }>;
