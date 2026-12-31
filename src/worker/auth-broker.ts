@@ -1,6 +1,6 @@
 import { createBrowserRunLogin, type BrowserRunBinding, type LoginBrowser } from "./browser-login.js";
 import type { DurableObjectNamespaceLike } from "./http.js";
-import { AUTHORIZE_PATH, createOAuthRouter, LOGIN_PATH, randomSecret, type AccessGrant, type OAuthRouter, type OAuthStorage, type PairingIssue } from "./oauth.js";
+import { AUTHORIZE_PATH, createOAuthRouter, LOGIN_PATH, PRUNE_INTERVAL_MS, randomSecret, type AccessGrant, type OAuthRouter, type OAuthStorage, type PairingIssue } from "./oauth.js";
 import { createOwnerLogin, createSessionAdopter, type OwnerLogin, type OwnerLoginOptions } from "./owner-login.js";
 import { setSiteIcon } from "./pages.js";
 import { siteIcon } from "./site-icon.js";
@@ -54,6 +54,7 @@ export class AuthBroker {
   private readonly icon: () => Promise<string | undefined>;
   private pending: Promise<unknown> = Promise.resolve();
   private verifiedOwnerCredential?: string;
+  private alarmSeeded = false;
 
   constructor(
     private readonly state: AuthBrokerStateLike,
@@ -70,9 +71,22 @@ export class AuthBroker {
     // Fetched outside the queue, so a slow Moodle site never holds up token checks.
     const { pathname } = new URL(request.url);
     if (pathname === LOGIN_PATH || pathname === AUTHORIZE_PATH) setSiteIcon(await this.icon());
+    // Seed the DO alarm once per isolate lifetime so prune() runs even when the Worker
+    // is idle. If the DO restarts the next request re-seeds it, which is harmless.
+    if (!this.alarmSeeded) {
+      this.alarmSeeded = true;
+      void this.state.storage.setAlarm?.(this.now() + PRUNE_INTERVAL_MS);
+    }
     const response = this.pending.then(() => this.route(request));
     this.pending = response.catch(() => undefined);
     return response;
+  }
+
+  async alarm(): Promise<void> {
+    // prune() removes expired records and reschedules this alarm via storage.setAlarm.
+    const issuer = this.env.EXPECTED_HOST ? `https://${this.env.EXPECTED_HOST}` : "https://unknown";
+    const { router } = this.router(issuer);
+    await router.prune();
   }
 
   private async route(request: Request): Promise<Response> {
