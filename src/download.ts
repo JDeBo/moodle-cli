@@ -12,7 +12,7 @@ import { parse } from "node-html-parser";
 import type { MoodleClient } from "./client.js";
 import { mapLimit } from "./concurrency.js";
 import { CliError, ConfigError, NotFoundError, UsageError } from "./errors.js";
-import type { Activity, Resource, Section } from "./models.js";
+import type { Activity, ActivityDetail, Resource, Section } from "./models.js";
 import { parseCourseContentsHtml } from "./scraper.js";
 import { sitePath, siteUrl } from "./site-root.js";
 
@@ -588,7 +588,7 @@ function linkedActivity(activity: Activity): Activity {
 }
 
 async function activityTargets(client: MoodleClient, activityId: number, single: boolean, knownModname?: string): Promise<DownloadTarget[]> {
-  let activity: (Record<string, unknown> & { type: string });
+  let activity: ActivityDetail & { type: string };
   if (knownModname === "folder" && typeof client.getFolder === "function") {
     activity = { ...(await client.getFolder(activityId)), type: "folder" };
   } else if (knownModname === "assign" && typeof client.getAssignment === "function") {
@@ -596,7 +596,8 @@ async function activityTargets(client: MoodleClient, activityId: number, single:
   } else if (knownModname === "resource" && typeof client.getResource === "function") {
     activity = { ...(await client.getResource(activityId)), type: "resource" };
   } else {
-    activity = await client.getActivity(activityId) as unknown as (Record<string, unknown> & { type: string });
+    // getActivity already returns ActivityDetail & { type: string }; no cast needed.
+    activity = await client.getActivity(activityId);
   }
   const sourceUrl = (typeof activity.url === "string" && activity.url) || `${client.baseUrl.replace(/\/$/u, "")}/mod/${activity.type}/view.php?id=${activityId}`;
   if (!DOWNLOADABLE_TYPES.includes(activity.type)) {
@@ -605,7 +606,7 @@ async function activityTargets(client: MoodleClient, activityId: number, single:
   const entries = "file_entries" in activity && Array.isArray(activity.file_entries) ? activity.file_entries as Array<{ name?: string; url: string }> : [];
   if (activity.type === "resource" && !entries.length) {
     // A resource whose page did not name its file still resolves through the wrapper.
-    const resource = activity as unknown as Resource & { type: string };
+    const resource = activity as Resource & { type: string };
     return [{ url: resource.target_url || sourceUrl, sourceUrl, name: resource.target_name || undefined }];
   }
   if (single && !entries.length) {

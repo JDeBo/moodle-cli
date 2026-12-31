@@ -34,6 +34,7 @@ export interface Activity {
   completion?: number;
   available?: boolean;
   availability_reason?: string;
+  type?: string;
   file_entries?: FileEntry[];
   media?: EmbeddedMedia[];
 }

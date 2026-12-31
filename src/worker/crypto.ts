@@ -87,7 +87,15 @@ function parseEnvelope(value: string): CiphertextEnvelope {
     || typeof parsed.ciphertext !== "string") {
     throw new Error("The encrypted session record is invalid.");
   }
-  return parsed as unknown as CiphertextEnvelope;
+  // All fields are individually verified by the guard above. Construct explicitly so the
+  // return type is structurally checked — adding a new field to CiphertextEnvelope will
+  // surface here as a compile error rather than a silent runtime mismatch.
+  return {
+    version: 1,
+    keyId: parsed.keyId as string,
+    iv: parsed.iv as string,
+    ciphertext: parsed.ciphertext as string,
+  };
 }
 
 function toBase64Url(bytes: Uint8Array): string {

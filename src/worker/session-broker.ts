@@ -840,7 +840,14 @@ export class SessionBroker {
     if (typeof record.encrypted_cookie !== "string") throw new Error("Invalid legacy session.");
     const { encrypted_cookie, ...metadata } = record;
     const cookie = await decryptValue(encrypted_cookie, await this.keyring());
-    return { session: { ...metadata, cookie_value: cookie.value } as unknown as StoredSession, needsWrite: true };
+    // Verify required fields before treating the decrypted legacy record as a StoredSession.
+    // Missing fields here mean the stored record is corrupt rather than merely old-format.
+    if (typeof metadata.cookie_name !== "string"
+      || typeof metadata.sesskey !== "string"
+      || !Number.isSafeInteger(metadata.moodle_user_id) || (metadata.moodle_user_id as number) <= 0) {
+      throw new Error("Invalid legacy session: missing required fields.");
+    }
+    return { session: { ...metadata, cookie_value: cookie.value } as StoredSession, needsWrite: true };
   }
 
   private async readSession(storage: DurableObjectStorageLike): Promise<StoredSession | undefined> {
