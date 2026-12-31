@@ -171,6 +171,8 @@ export class SessionBroker {
     if (url.pathname === "/mcp" && request.method === "POST") return this.handleMcp(request);
     if (url.pathname === "/readyz" && request.method === "GET") return this.ready();
     if (url.pathname === "/session" && request.method === "PUT") return this.replaceSession(request);
+    // SECURITY: /session/adopt is intentionally unauthenticated — it is reachable only via
+    // the internal DO stub, never through the external router in http.ts. Do not add it there.
     if (url.pathname === "/session/adopt" && request.method === "POST") return this.adoptSession(request);
     if (url.pathname === "/session/touch" && request.method === "POST") return this.touchNow();
     return problemResponse(404, "NOT_FOUND", "Not Found", "The requested session route does not exist.");
@@ -380,6 +382,10 @@ export class SessionBroker {
 
   // A browser sign-in replaces whatever session is stored, so it skips the revision
   // check. The account check still applies, and only a claimed sign-in may be first.
+  //
+  // SECURITY: This method is internal-only and carries no authentication of its own.
+  // It is exposed solely through the DO stub (see owner-login.ts) and must never be
+  // routed through the external-facing handler in http.ts.
   private async adoptSession(request: Request): Promise<Response> {
     const input = await readJson(request);
     if (input instanceof Response) return input;
