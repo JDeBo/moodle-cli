@@ -1,1 +1,19 @@
+# moodle-cli configuration
+# Copy this file to ~/.config/moodle-cli/config.yaml, or to config.yaml in your project
+# directory, then uncomment and set the keys you need.
+#
+# Environment variables take precedence over this file:
+#   MOODLE_BASE_URL   — overrides base_url below
+#   MOODLE_SESSION    — provides the MoodleSession cookie directly (skips sign-in)
+#   MOODLE_CONFIG     — path to a different config file (default: ~/.config/moodle-cli/config.yaml)
+
+# The root URL of your Moodle site. Any page URL works during `moodle auth login`
+# (the CLI will discover the install root automatically), but set it here as the
+# canonical root once discovered, with no trailing slash.
+# Examples:
+#   base_url: https://moodle.example.edu
+#   base_url: https://learn.example.edu/moodle
 base_url: https://school.example.edu
+
+# okta: (auto-managed)
+# Written by `moodle auth login` when your site is behind Okta. Do not set this by hand.

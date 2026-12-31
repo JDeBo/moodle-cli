@@ -18,6 +18,34 @@ Use it as a CLI, a local MCP server, or a private remote MCP server on your own 
 >
 > 📖 **[Read the docs](https://unicorn.tuuhub.com/docs/moodle)**
 
+## Quickstart
+
+Install on macOS arm64 or Linux x64:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/bunizao/moodle-cli/main/install.sh | sh
+```
+
+Elsewhere: `npm install -g moodle-cli` or `bun add --global moodle-cli` (Node 22.13+ required).
+
+Sign in with your Moodle site address:
+
+```bash
+moodle auth login
+```
+
+`moodle auth login` prompts you for your Moodle site address (any page URL works, such as your dashboard or a course), opens your browser if a session is not already cached, and waits while you complete your university sign-in. Once you are signed in it captures the session automatically — no password is stored.
+
+Try a few commands:
+
+```bash
+moodle deadlines           # upcoming due dates
+moodle grades UNIT         # grades and feedback for a unit
+moodle dl "UNIT week 1"    # download files matching the description
+```
+
+`UNIT` is the unit's code, name, id or URL as your site shows it.
+
 ## Set up
 
 Ask your agent (Claude Code, Codex, OpenClaw, or anything with a terminal):
