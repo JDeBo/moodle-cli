@@ -12,6 +12,7 @@ export const LOGIN_PATH = "/oauth/login";
 
 const ACCESS_TOKEN_TTL_MS = 60 * 60 * 1000;
 const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const PRUNE_INTERVAL_MS = 60 * 60 * 1000;
 const CONSUMED_REFRESH_RETENTION_MS = REFRESH_TOKEN_TTL_MS;
 const AUTHORIZATION_CODE_TTL_MS = 60 * 1000;
 const PAIRING_CODE_TTL_MS = 10 * 60 * 1000;
@@ -35,6 +36,7 @@ export interface OAuthStorage {
   put<T>(key: string, value: T): Promise<void>;
   delete(key: string): Promise<unknown>;
   list<T>(options: { prefix: string }): Promise<Map<string, T>>;
+  setAlarm?(timestamp: number): Promise<void>;
 }
 
 // The browser that has signed in as the Worker's owner, if any. Its CSRF value must
@@ -75,6 +77,7 @@ export interface OAuthRouter {
   verifyAccessToken(token: string, resource: string): Promise<AccessGrant | null>;
   listClients(): Promise<Array<{ clientId: string; clientName: string; approved: boolean }>>;
   revokeClients(clientId?: string): Promise<void>;
+  prune(): Promise<void>;
 }
 
 interface ClientRecord {
@@ -263,6 +266,7 @@ export function createOAuthRouter(options: OAuthRouterOptions): OAuthRouter {
         if (value.expiresAt <= current) await storage.delete(key);
       }
     }
+    await storage.setAlarm?.(now() + PRUNE_INTERVAL_MS);
   }
 
   async function revokeFamily(family: string): Promise<void> {
@@ -629,6 +633,8 @@ export function createOAuthRouter(options: OAuthRouterOptions): OAuthRouter {
       if (record.resource !== resourceUrl || resource !== resourceUrl) return null;
       return { clientId: record.clientId, scope: record.scope, expiresAt: record.expiresAt };
     },
+
+    prune,
   };
 }
 
