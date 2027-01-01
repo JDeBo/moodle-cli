@@ -102,9 +102,9 @@ describe("parseAssignmentHtml", () => {
       url: `${BASE}/mod/assign/view.php?id=50`,
     });
     // No feedback div → empty feedback fields but no throw.
-    expect(assign.feedback.comments).toBe("");
-    expect(assign.feedback.files).toEqual([]);
-    expect(assign.feedback.criteria).toEqual([]);
+    expect(assign.feedback?.comments).toBe("");
+    expect(assign.feedback?.files).toEqual([]);
+    expect(assign.feedback?.criteria).toEqual([]);
   });
 
   it("4.x: returns grade, grader, feedback comments and criteria from a graded assignment", () => {
@@ -119,7 +119,7 @@ describe("parseAssignmentHtml", () => {
     // Grade lives in the feedback table, not the submission table.
     expect(assign.grade).toBe("2.50 / 3.00");
     expect(assign.feedback_comments).toContain("Clear argument");
-    expect(assign.feedback.files.map((f) => f.name)).toContain("essay-marked.pdf");
+    expect(assign.feedback?.files?.map((f) => f.name)).toContain("essay-marked.pdf");
     expect(assign.criteria).toHaveLength(2);
     expect(assign.criteria[0]).toMatchObject({ name: "Q1", score: "1 / 1" });
     expect(assign.criteria[1]).toMatchObject({ name: "Q2", score: "1.5 / 2" });
@@ -164,7 +164,7 @@ describe("parseAssignmentHtml", () => {
     const assign = parseAssignmentHtml(html, 1, BASE);
     expect(assign.due_pretty).toBe("");
     expect(assign.submission_status).toBe("");
-    expect(assign.feedback.criteria).toEqual([]);
+    expect(assign.feedback?.criteria).toEqual([]);
   });
 });
 
