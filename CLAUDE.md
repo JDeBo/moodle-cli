@@ -107,3 +107,26 @@ Lead with one sentence saying what the release is, then a `## Highlights` bullet
 ## Adding a New Moodle API Call
 
 All calls go through `MoodleClient._call(function, args)`, which handles the AJAX envelope and error extraction. Add a public method that calls it.
+
+<!-- project-tools:start -->
+## Project tools
+
+Agents use these as defaults. They are kept in `.claude/project-tools.json`; run `/project-init` to change them.
+
+- Code host: github
+- Issues: github
+- CI/CD: github-actions
+- Cloud: none
+- Runs on: none
+- Secrets: none
+- Other logins: npm
+- Browser for agents, best first: playwright, claude-in-chrome
+
+Values for the placeholders in the skills:
+
+- `<integration-branch>`: `main`
+- `<merge-strategy>`: `squash`
+- `<ci-workflow>`: `ci.yml`
+- `<local-gate>`: `npm test`
+- `<slot-count>`: `3`
+<!-- project-tools:end -->

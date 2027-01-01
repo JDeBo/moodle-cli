@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, win32 as windowsPath } from "node:path";
@@ -656,7 +656,17 @@ export function createDefaultCredentialStore(options: {
   const fallback = platform === "win32"
     ? new WindowsDpapiFileCredentialBackend(fallbackDirectory, options.runner)
     : new PrivateFileCredentialBackend(fallbackDirectory);
-  return new SafeCredentialStore(preferred, fallback, platform !== "win32");
+  // WSL has no secret service daemon; treat it like a fallback-allowed platform.
+  const protectedOnly = platform !== "win32" && !isWSL();
+  return new SafeCredentialStore(preferred, fallback, protectedOnly);
+}
+
+function isWSL(): boolean {
+  try {
+    return /microsoft|wsl/i.test(readFileSync("/proc/version", "utf8"));
+  } catch {
+    return false;
+  }
 }
 
 function parseCredentials(value: string): DeploymentCredentials {
